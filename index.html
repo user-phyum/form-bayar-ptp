@@ -139,7 +139,7 @@
     <div class="sync"><span><i data-lucide="calendar" style="width:16px;height:16px"></i> <span id="current-date">Memuat…</span></span> <span><i data-lucide="clock" style="width:16px;height:16px"></i> <span id="current-time">00:00:00</span></span></div>
    </div></header>
    <div class="wave" aria-hidden="true"><i class="w4"></i><i class="w3"></i><i class="w2"></i><i class="w1"></i></div>
-   <nav class="menu" aria-label="Menu utama"><div class="wrap"><button onclick="switchTab('form')" id="tab-form" class="tab-active"><b></b> Form Bayar</button> <button onclick="switchTab('admin')" id="tab-admin"><b></b> Admin</button> <a href="https://user-phyum.github.io/sistem-iuran-ptp/#iuran" target="_blank" rel="noopener noreferrer"><b></b> Riwayat Pembayaran <i data-lucide="external-link" style="width:15px;height:15px"></i></a> <button onclick="logoutAdmin()" id="btn-logout" class="hidden"><b></b> Logout</button></div></nav>
+   <nav class="menu" aria-label="Menu utama"><div class="wrap"><button onclick="switchTab('form')" id="tab-form" class="tab-active"><b></b> Form Bayar</button> <button onclick="switchTab('admin')" id="tab-admin"><b></b> Admin</button> <a id="link-riwayat" href="https://user-phyum.github.io/sistem-iuran-ptp/#iuran/" target="_blank" rel="noopener noreferrer"><b></b> Riwayat Pembayaran <i data-lucide="external-link" style="width:15px;height:15px"></i></a> <button onclick="logoutAdmin()" id="btn-logout" class="hidden"><b></b> Logout</button></div></nav>
    <!-- FORM TAB -->
    <div id="view-form" class="wrap pb-10">
     <div class="vhead"><h2>Bayar iuran</h2><p>Isi data pembayaran dan unggah bukti transfer. Kolom bertanda <span class="text-red-600">*</span> wajib diisi.</p></div>
@@ -699,7 +699,18 @@ B-01=75000" class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm fo
     document.getElementById('admin-month-end').value = end;
   }
 
+  // Dashboard Iuran, langsung ke riwayat nomor rumah tertentu
+  const LS_RUMAH = 'iuran_ptp_rumah'; // rumah yang terakhir dibayar dari perangkat ini
+  const urlRiwayat = no => 'https://user-phyum.github.io/sistem-iuran-ptp/#iuran/' + encodeURIComponent(no || '');
+
+  function perbaruiTautanRiwayat() {
+    let no = document.getElementById('f-norumah').value;
+    if (!no) { try { no = localStorage.getItem(LS_RUMAH) || ''; } catch (e) {} }
+    document.getElementById('link-riwayat').href = urlRiwayat(no);
+  }
+
   function onRumahChange() {
+    perbaruiTautanRiwayat();
     const sel = document.getElementById('f-norumah');
     const display = document.getElementById('f-nominal-display');
     const selected = sel.options[sel.selectedIndex];
@@ -788,13 +799,15 @@ B-01=75000" class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm fo
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      try { localStorage.setItem(LS_RUMAH, noRumah); } catch (e) {}
       resetForm();
+      perbaruiTautanRiwayat();
       showNotif({
         type: 'success',
         judul: 'Pembayaran berhasil dikirim',
         pesan: 'Terima kasih. Data dan bukti pembayaran Anda sudah dikirim ke pengurus untuk diperiksa.',
         rincian: [['Nama', nama], ['Nomor rumah', noRumah], ['Untuk bulan', `${bulan} ${tahun}`], ['Nominal', rupiah(nominal)]],
-        tautan: { url: 'https://user-phyum.github.io/sistem-iuran-ptp/#iuran', teks: 'Lihat Riwayat Pembayaran' }
+        tautan: { url: urlRiwayat(noRumah), teks: `Lihat Riwayat Rumah ${noRumah}` }
       });
     } catch (err) {
       console.error('Submission error:', err);
@@ -1106,7 +1119,7 @@ B-01=75000" class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm fo
         ${rincian.length ? `<dl>${rincian.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
         <div class="aksi">
           <button type="button" class="pbtn w-full">${type === 'success' ? 'Selesai' : 'Mengerti'}</button>
-          ${tautan ? `<a href="${tautan.url}" target="_blank" rel="noopener noreferrer" class="garis w-full">${esc(tautan.teks)}</a>` : ''}
+          ${tautan ? `<a href="${esc(tautan.url)}" target="_blank" rel="noopener noreferrer" class="garis w-full">${esc(tautan.teks)}</a>` : ''}
         </div>
       </div>`;
     const tutup = () => { modal.remove(); if (sebelumnya) sebelumnya.focus({ preventScroll: true }); };
